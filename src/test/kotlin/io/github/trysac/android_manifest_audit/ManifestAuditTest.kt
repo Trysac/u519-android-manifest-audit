@@ -54,6 +54,10 @@ class ManifestAuditTest {
             "<application android:allowBackup='false'>\n<provider android:name='.P' android:exported='true' " +
                 "android:readPermission='p.R' android:writePermission='p.W'/>\n</application>"
         assertEquals(emptyList<Finding>(), audit(dir, provider))
+        val readOnly =
+            "<application android:allowBackup='false'>\n<provider android:name='.P' android:exported='true' " +
+                "android:readPermission='p.R'/>\n</application>"
+        assertEquals(listOf("MAN002" to 3), rules(audit(dir, readOnly)))
     }
 
     @Test
