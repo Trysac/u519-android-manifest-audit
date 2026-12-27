@@ -18,12 +18,14 @@ java scripts/Gradle.java build
 import io.github.trysac.android_manifest_audit.AuditConfig
 import io.github.trysac.android_manifest_audit.ManifestAudit
 
-val audit = ManifestAudit(AuditConfig(allowedPermissions = setOf("android.permission.CAMERA")))
-for (f in audit.audit("AndroidManifest.xml")) {
-    println("${f.line} ${f.rule} ${f.severity} ${f.message}")
+fun report() {
+    val audit = ManifestAudit(AuditConfig(allowedPermissions = setOf("android.permission.CAMERA")))
+    for (f in audit.audit("AndroidManifest.xml")) {
+        println("${f.line} ${f.rule} ${f.severity} ${f.message}")
+    }
+    val diff = audit.compare("before.xml", "after.xml")
+    println(diff.addedPermissions)
 }
-val diff = audit.compare("before.xml", "after.xml")
-println(diff.addedPermissions)
 ```
 
 Command line (`run(args, out, err)`, or `MainKt` on the class path):
