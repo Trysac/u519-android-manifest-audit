@@ -1,30 +1,11 @@
 # Architecture
 
-## Purpose
+`android-manifest-audit` is a plain Kotlin/JVM library (no Android SDK, no dependencies).
 
-`io.github.trysac:android-manifest-audit` is a small, dependency-free Kotlin library: Audits merged AndroidManifest.xml files for risky permissions, exported components, backup, cleartext traffic and debug flags
+- `ManifestParser` reads bytes with a size limit, rejects the binary XML magic, and parses with a namespace-aware SAX parser with `disallow-doctype-decl` and secure processing, so entities are never resolved. Depth is limited to 64. Only attributes of the namespace URI `http://schemas.android.com/apk/res/android` are kept, so the prefix does not matter.
+- `Node` is a small element tree with line numbers.
+- `Rules` applies MAN001 to MAN006 and sorts findings by line then rule.
+- `ManifestAudit` is the public entry point (`audit`, `compare`); `ManifestError` carries a stable `code`.
+- `Cli.kt` (`run`) and `Main.kt` (`main`) provide the command line; `Report` renders text and JSON.
 
-## Shape
-
-```text
-caller code --> package io.github.trysac.android_manifest_audit (src/main/kotlin)
-                    |
-                    +-- objects and top-level functions that are pure; no I/O, no global mutable state
-                    +-- internal or private helpers (optional)
-```
-
-- **Public API**: every public declaration of the package. `internal` and `private` declarations
-  may change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+Exit codes: 0 clean, 1 findings at or above `--fail-on`, 2 usage or manifest error.

@@ -1,26 +1,16 @@
-# Security notes
+# Security
 
-## Threat model
+Threat model: manifests come from build outputs and may be crafted.
 
-`io.github.trysac:android-manifest-audit` is a pure library without I/O. The main risks are:
+Defended:
+- External entities and DTDs: any `DOCTYPE` is refused with `ManifestError` (code `doctype`), so no file or URL is read.
+- Resource limits: manifests above `maxManifestBytes` (4 MiB by default) and nesting deeper than 64 are refused.
+- Binary manifests are refused with a clear message instead of being misparsed.
+- Error messages are fixed strings and never echo manifest content; names in reports are cut at 200 characters.
 
-- **Supply chain**: a compromised dependency, Gradle plugin or CI action. Mitigation: standard
-  library only, every plugin and dependency pinned to an exact version in `build.gradle.kts`,
-  every resolved configuration locked in `gradle.lockfile`, the Gradle distribution pinned by its
-  SHA-256, OSV-Scanner over the locked library dependencies and over the whole lockfile in the
-  gates, Dependabot weekly updates, actions pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS verification.
-  Mitigation: detekt and the Kotlin compiler with warnings as errors, and the factory's Semgrep
-  rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `ObjectInputStream`;
-  never start a shell with untrusted data.
+Not defended:
+- Manifests that are well-formed but misleading are analysed only by the six rules; anything outside MAN001 to MAN006 is not detected.
+- Binary XML from an APK and network security configuration files are not analysed.
+- Files are read without further checks on the path; the caller is responsible for choosing which manifests to read.
 
-## Publishing
-
-Releases are git tags; publishing to Maven Central needs a namespace account and a signing key,
-which are never stored in the repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+The tool reads files only; it uses no network and writes nothing.
