@@ -57,7 +57,7 @@ Exit code 1 when a finding of the `--fail-on` severity or higher exists, 0 other
 | Rule | Severity | Meaning |
 |---|---|---|
 | MAN001 | high | component with an intent filter and no `android:exported` (API 31) |
-| MAN002 | high | `android:exported="true"` without a permission (the MAIN/LAUNCHER activity is exempt) |
+| MAN002 | high | `android:exported="true"` without a permission (any component with a MAIN/LAUNCHER intent filter is exempt) |
 | MAN003 | medium | dangerous permission not in `allowedPermissions` |
 | MAN004 | low | backup allowed or unset without `fullBackupContent` or `dataExtractionRules` |
 | MAN005 | medium | `usesCleartextTraffic="true"` |
