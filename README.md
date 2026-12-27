@@ -12,6 +12,14 @@ cd u519-android-manifest-audit
 java scripts/Gradle.java build
 ```
 
+To use it from another Gradle project, clone it next to your project and use a composite build in your `settings.gradle.kts`:
+
+```kotlin
+includeBuild("../u519-android-manifest-audit")
+```
+
+then depend on `io.github.trysac:android-manifest-audit:0.1.0`.
+
 ## Usage
 
 ```kotlin
