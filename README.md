@@ -1,55 +1,75 @@
 # android-manifest-audit
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u519-android-manifest-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u519-android-manifest-audit/actions/workflows/ci.yml)
+Audits merged `AndroidManifest.xml` text files for risky permissions, exported components, backup, cleartext traffic and debug flags. A library can add an exported component or a dangerous permission to the merged manifest without anyone noticing until the store review; this tool reports such entries earlier.
 
-Audits merged AndroidManifest.xml files for risky permissions, exported components, backup, cleartext traffic and debug flags
+## Installation
 
-## Problem
+The package is not published. Install from the repository:
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
-
-## Install
-
-Maven coordinates `io.github.trysac:android-manifest-audit`. Until it is published to Maven Central, clone
-this repository next to your project and use it as a Gradle included build:
-
-```kotlin
-// settings.gradle.kts of your project
-includeBuild("../u519-android-manifest-audit")
-
-// build.gradle.kts of your project
-dependencies {
-    implementation("io.github.trysac:android-manifest-audit")
-}
 ```
-
-Requires Java 21 or newer. No dependencies outside the Kotlin standard library.
+git clone https://github.com/Trysac/u519-android-manifest-audit
+cd u519-android-manifest-audit
+java scripts/Gradle.java build
+```
 
 ## Usage
 
 ```kotlin
-import io.github.trysac.android_manifest_audit.Text
+import io.github.trysac.android_manifest_audit.AuditConfig
+import io.github.trysac.android_manifest_audit.ManifestAudit
 
-// normalize trims surrounding whitespace and lower-cases the text.
-val name = Text.normalize("  Hello World ") // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   ") // throws BlankInputException ("input is blank")
+val audit = ManifestAudit(AuditConfig(allowedPermissions = setOf("android.permission.CAMERA")))
+for (f in audit.audit("AndroidManifest.xml")) {
+    println("${f.line} ${f.rule} ${f.severity} ${f.message}")
+}
+val diff = audit.compare("before.xml", "after.xml")
+println(diff.addedPermissions)
 ```
 
-## Documentation
+Command line (`run(args, out, err)`, or `MainKt` on the class path):
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+```
+[--fail-on low|medium|high] [--format text|json] [--allow PERMISSION] MANIFEST
+```
+
+Exit code 1 when a finding of the `--fail-on` severity or higher exists, 0 otherwise, 2 for a bad argument or an unreadable manifest.
+
+## API summary
+
+- `ManifestAudit(config).audit(path)` returns `List<Finding>` sorted by line. Each `Finding` has `rule`, `severity`, `line`, `component` and `message`.
+- `ManifestAudit(config).compare(before, after)` returns a `ManifestDiff` with `addedPermissions` and `addedExportedComponents`.
+- `AuditConfig(allowedPermissions, maxManifestBytes)`: `maxManifestBytes` defaults to 4 MiB and must be positive.
+- `Severity` is `LOW`, `MEDIUM` or `HIGH`; `Severity.parse` is case-insensitive.
+- `ManifestError` carries a stable `code`: `binary`, `doctype`, `malformed`, `too_large`, `too_deep`, `io` or `not_manifest`.
+
+## Rules
+
+| Rule | Severity | Meaning |
+|---|---|---|
+| MAN001 | high | component with an intent filter and no `android:exported` (API 31) |
+| MAN002 | high | `android:exported="true"` without a permission (the MAIN/LAUNCHER activity is exempt) |
+| MAN003 | medium | dangerous permission not in `allowedPermissions` |
+| MAN004 | low | backup allowed or unset without `fullBackupContent` or `dataExtractionRules` |
+| MAN005 | medium | `usesCleartextTraffic="true"` |
+| MAN006 | high | `debuggable="true"` |
+
+The reported line is the line where the element's start tag ends. Manifests with a `DOCTYPE` are refused with code `doctype`, and binary manifests fail with `binary manifest is not supported`. Binary XML from an APK, source code and network security configuration files are not analysed.
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the threat model and limits.
+
+## What was tested
+
+The logic ran on the JVM only (unit, property and command-line process tests). Nothing ran on a device, an emulator or iOS. No external conformance suite was run.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+```
+java scripts/Gradle.java test
+java scripts/Check.java
+```
+
+The library example above is mirrored by the test `readmeExample`.
 
 ## License
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+MIT.

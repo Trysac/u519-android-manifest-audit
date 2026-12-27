@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add ManifestAudit with rules MAN001-MAN006, manifest comparison and a command line that fails on a chosen severity.
 - Initial project structure from the factory utility template.
